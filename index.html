@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뭐라고 답할까</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@600;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 가볍고 경쾌한 5분 휴식용 게임, 말풍선 위주
+   IDEA: 메신저 대화창 — 상대가 말을 걸고, 내가 답장 말풍선을 고른다
+   PICTURE: 대화창 자체 (상대 말풍선 + 답장 후보 4개)
+   COLOUR and TYPE: 코발트 바탕, 해바라기색 상대 말풍선, 민트/코랄 정답·오답 / Jua 제목, Nunito 영어, Noto Sans KR 본문
+   LAYOUT: 한 열, 최대 720px, 위에 레벨·설정, 가운데 대화창 */
+:root{color-scheme:light dark;--bg:light-dark(#2340d4,#0e1745);--panel:light-dark(#ffffff,#172152);--ink:light-dark(#141a33,#eef1ff);--soft:light-dark(#5b6386,#a9b2dc);--line:light-dark(#e2e6f5,#2a356e);--sun:#ffd23f;--sunink:#2b2300;--me:light-dark(#eef2ff,#212c66);--mint:#2fbf87;--coral:#ff6b5b;--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 48px}
+.en{font-family:Nunito,"Noto Sans KR",sans-serif;font-weight:800}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{color:var(--on);display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 20px;margin-bottom:18px}
+.top h1{font:400 clamp(32px,6vw,46px)/1.05 Jua,sans-serif;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;opacity:.85;font-size:15px}
+.set{display:flex;gap:8px;flex-wrap:wrap}
+.tog{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--on);font-size:14px;font-weight:500}
+.tog[aria-pressed=true]{background:var(--on);color:#2340d4;border-color:var(--on)}
+.lv{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px}
+.lv button{flex:none;min-height:44px;padding:0 18px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:var(--on);font:400 18px Jua,sans-serif}
+.lv button[aria-pressed=true]{background:var(--sun);color:var(--sunink)}
+</style>
+<header class="top">
+  <div>
+    <h1>이렇게 말하면, 뭐라고 답할까?</h1>
+    <p>한 판에 8문제, 3분이면 끝나요. 모든 문장은 눌러서 들을 수 있어요.</p>
+  </div>
+  <div class="set">
+    <button class="tog" id="tAuto" aria-pressed="true">자동 듣기</button>
+    <button class="tog" id="tSlow" aria-pressed="false">천천히</button>
+  </div>
+</header>
+<nav class="lv" id="lv" aria-label="난이도">
+  <button data-l="b" aria-pressed="false">초급</button>
+  <button data-l="i" aria-pressed="true">중급</button>
+  <button data-l="u" aria-pressed="false">중상급</button>
+  <button data-l="m" aria-pressed="false">섞어서</button>
+</nav>
+
+<style>
+.stage{background:var(--panel);border-radius:26px;padding:clamp(16px,3.5vw,28px);box-shadow:0 18px 40px rgba(5,10,50,.28)}
+.bar{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft);margin-bottom:18px}
+.track{flex:1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--sun);border-radius:8px;transition:width .3s}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sit{display:inline-block;font-size:14px;color:var(--soft);background:var(--me);padding:5px 12px;border-radius:10px;margin-bottom:12px}
+.them{display:flex;align-items:flex-start;gap:10px;margin-bottom:22px}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--sun);display:grid;place-items:center}
+.bub{position:relative;background:var(--sun);color:var(--sunink);border-radius:6px 20px 20px 20px;padding:14px 16px;font-size:clamp(19px,3.4vw,23px);line-height:1.35;flex:1;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.say{flex:none;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.08);color:inherit}
+.say:hover{background:rgba(0,0,0,.15)}
+.say svg{width:20px;height:20px}
+.ask{font:400 18px Jua,sans-serif;color:var(--soft);margin:0 0 10px;text-align:right}
+.opts{display:grid;gap:10px;justify-items:end}
+.opt{display:flex;align-items:center;gap:6px;width:min(100%,560px)}
+.pick{flex:1;text-align:left;min-height:52px;padding:12px 16px;border-radius:20px 6px 20px 20px;border:2px solid var(--line);background:var(--me);font-size:17px;line-height:1.35;transition:transform .12s,border-color .12s}
+.pick:hover:not(:disabled){border-color:#2340d4;transform:translateX(-3px)}
+.pick .k{display:inline-block;width:22px;color:var(--soft);font-weight:600}
+.opt .say{background:var(--me);color:var(--soft)}
+.pick:disabled{cursor:default}
+.ok .pick{background:var(--mint);border-color:var(--mint);color:#fff}
+.ok .pick .k{color:#fff}
+.no .pick{background:transparent;border-color:var(--coral);color:var(--coral);text-decoration:line-through}
+.dim .pick{opacity:.45}
+.fb{margin-top:18px;border-radius:18px;padding:16px 18px;border:2px solid var(--line);animation:up .25s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.fb h3{margin:0 0 6px;font:400 22px Jua,sans-serif}
+.fb.good h3{color:var(--mint)}.fb.bad h3{color:var(--coral)}
+.fb .ko{margin:0 0 6px;font-weight:500}
+.fb .tip{margin:0;color:var(--soft);font-size:15px}
+.next{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:16px;background:#2340d4;color:#fff;font:400 20px Jua,sans-serif}
+:root[data-theme=dark] .next{background:var(--sun);color:var(--sunink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .next{background:var(--sun);color:var(--sunink)}}
+.keys{margin:14px 0 0;text-align:center;font-size:13px;color:var(--soft)}
+@media(max-width:600px){.keys{display:none}.av{display:none}}
+</style>
+<main class="stage" id="stage" aria-live="polite"></main>
+
+<style>
+.end{text-align:center}
+.end .big{font:400 clamp(56px,12vw,88px)/1 Jua,sans-serif;color:#2340d4;margin:8px 0 4px}
+:root[data-theme=dark] .end .big{color:var(--sun)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .end .big{color:var(--sun)}}
+.end .msg{font:400 22px Jua,sans-serif;margin:0 0 4px}
+.end .best{color:var(--soft);font-size:14px;margin:0 0 18px}
+.rev{text-align:left;border-top:2px solid var(--line);margin-top:8px;padding-top:14px}
+.rev h4{margin:0 0 10px;font:400 18px Jua,sans-serif}
+.ri{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.ri div{flex:1}
+.ri .q{color:var(--soft);font-size:15px}
+.ri .a{font-size:17px}
+.ri .t{font-size:14px;color:var(--soft)}
+.ri .say{background:var(--me);color:var(--soft)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .next{flex:1;min-width:160px}
+.next.alt{background:var(--me);color:var(--ink)}
+.foot{color:var(--on);opacity:.75;font-size:13px;margin:16px 0 0;text-align:center}
+</style>
+<p class="foot" id="foot">음성은 브라우저 내장 영어 음성으로 읽어요. 소리가 안 나면 기기 볼륨과 무음 모드를 확인해 주세요.</p>
+
+</div>
+
+<script>
+{
+// [상황, 상대가 하는 말, 정답, 오답1, 오답2, 오답3, 정답 뜻, 팁]
+const DATA={
+b:[
+["카페에서 처음 만난 사람","Hi, I'm Jake. Nice to meet you.","Nice to meet you too. I'm Mina.","I'm fine, thank you.","Yes, I meet you.","You're welcome.","나도 만나서 반가워. 난 미나야.","Nice to meet you에는 too를 붙여 그대로 돌려주면 돼요."],
+["친구가 안부를 물어요","How's it going?","Pretty good! How about you?","It's going to the store.","I'm going at three.","Goodbye!","꽤 좋아! 너는?","How's it going?은 '잘 지내?'라는 인사예요. 진짜로 어디 가냐는 뜻이 아니에요."],
+["도와준 사람에게 고맙다는 말을 들었어요","Thank you so much for helping me.","No problem! Anytime.","Yes, I helped.","Same to you.","I'm sorry.","별거 아니야! 언제든지.","No problem, Anytime, My pleasure 모두 자연스러운 대답이에요."],
+["식당에서 직원이 물어요","Are you ready to order?","Yes, I'll have the chicken salad, please.","Yes, I'm ready to cook.","No, I'm not hungry person.","The order is ready.","네, 치킨 샐러드 주세요.","주문할 땐 I'll have ~, please가 가장 무난해요. 아직이면 Not yet, a few more minutes."],
+["길에서 누가 화장실을 물어요","Excuse me, where's the restroom?","It's down the hall on your left.","It's very clean.","Yes, I'm excused.","I don't know restroom.","복도 따라 가면 왼쪽에 있어요.","down the hall = 복도 따라 쭉, on your left = 왼쪽에."],
+["처음 만난 사람이 직업을 물어요","What do you do?","I'm a graphic designer.","I do my homework.","I'm doing fine.","I do it right now.","저는 그래픽 디자이너예요.","What do you do?는 '무슨 일 하세요?'라는 직업 질문이에요."],
+["친구가 약속에 늦게 왔어요","Sorry I'm late!","No worries, I just got here too.","You're welcome.","Yes, you're a late person.","Good job!","괜찮아, 나도 방금 왔어.","사과에는 No worries, It's okay, Don't worry about it."],
+["옆 사람이 펜을 빌려 달래요","Can I borrow your pen?","Sure, here you go.","Yes, you can borrow me.","I'm a pen.","No, thanks.","그럼, 여기 있어.","물건을 건넬 때 Here you go / Here it is."],
+["금요일 퇴근길 인사","Have a nice weekend!","Thanks, you too!","Yes, I have.","Same weekend.","I'm nice.","고마워, 너도!","좋은 하루/주말 인사에는 You too!로 돌려줘요."],
+["가게에서 손님이 가격을 물어요 (당신은 점원)","How much is this?","It's twelve dollars.","It's very much.","I have many.","Yes, it is.","12달러예요.","가격은 It's + 금액으로 답해요."],
+["친구가 시간을 물어요","What time is it?","It's almost three.","It's a good time.","Time is money.","I have time.","거의 3시야.","almost = 거의, just after three = 3시 조금 넘었어."],
+["집에 놀러 갔더니 커피를 권해요","Do you want some coffee?","Yes, please. Thank you!","Yes, I want you.","I'm coffee.","You're welcome.","네, 주세요. 고마워요!","권유를 받으면 Yes, please / No, thanks. 둘 다 짧고 예의 있어요."],
+["외국인이 어디서 왔냐고 물어요","Where are you from?","I'm from Seoul, Korea.","I'm from home now.","I go to Korea.","From is Korea.","저는 한국 서울에서 왔어요.","I'm from + 나라/도시. 현재 사는 곳은 I live in ~."],
+["재채기를 했더니 옆 사람이 말해요","Bless you!","Thank you.","You too!","I'm sorry, bless you.","Yes, I'm blessed.","고마워요.","재채기 후 Bless you에는 그냥 Thank you라고 하면 돼요."],
+["상대가 말을 못 알아들었어요","Can you say that again?","Sure. I said the meeting is at two.","Yes, again.","I can say.","No, I can't speak.","그럼요. 회의가 2시라고 했어요.","다시 말해 줄 땐 Sure + 내용을 천천히 반복해요."],
+["친구가 생일 축하를 해 줘요","Happy birthday!","Aw, thank you!","Happy birthday to you too!","Yes, it's happy.","You're welcome.","어머, 고마워!","생일 축하에는 Thank you! 상대 생일이 아니면 you too는 안 써요."],
+["빈자리에 앉으려는 사람이 물어요","Is this seat taken?","No, go ahead.","Yes, please sit.","I take it.","It's a chair.","아니요, 앉으세요.","taken = 누가 맡아 둔. 비어 있으면 No로 답해야 해요. Yes, please sit은 앞뒤가 안 맞아요."],
+["헤어지면서","See you tomorrow!","See you!","I see you now.","Yes, tomorrow is Tuesday.","Nice to meet you.","내일 봐!","See you, See ya, Bye! 모두 OK. Nice to meet you는 처음 만났을 때만 써요."]
+],
+i:[
+["동료가 잠깐 말을 걸어요","Do you have a minute?","Sure, what's up?","Yes, I have sixty seconds.","It's three o'clock.","I don't have a watch.","그럼요, 무슨 일이에요?","Do you have a minute? = 잠깐 시간 돼요? 진짜 1분을 묻는 게 아니에요."],
+["친구가 고민을 꺼내요","I'm thinking of quitting my job.","Really? What happened?","Congratulations!","Me too, let's go.","Okay, bye.","정말? 무슨 일 있었어?","고민을 들으면 What happened? / Is everything okay? 로 이야기를 이어가요."],
+["카페에서 누가 합석을 물어요","Mind if I sit here?","Not at all, go ahead.","Yes, sit down.","I mind you.","Sit is fine.","전혀요, 앉으세요.","Mind if ~?는 '싫으세요?'라는 뜻이라 괜찮으면 Not at all / No, go ahead. Yes는 '싫어요'가 돼요."],
+["이삿짐 정리 중 친구가 부탁해요","Can you give me a hand with these boxes?","Sure, where do you want them?","Here's my hand.","I have two hands.","I'm not a box.","그래, 어디다 둘까?","give me a hand = 좀 도와줘."],
+["친구가 신나서 말해요","I got the job!","No way! That's awesome, congrats!","Oh, I'm sorry to hear that.","What job did you lose?","Good luck next time.","말도 안 돼! 대박이다, 축하해!","좋은 소식엔 No way! / That's awesome! / Congrats!"],
+["여행에서 돌아온 동료","How was your trip?","It was amazing, but way too short.","It was by plane.","I tripped yesterday.","I'll go next week.","너무 좋았는데 너무 짧았어.","How was ~?는 어땠는지 소감을 묻는 말. way too = 너무너무."],
+["지인이 헤어지며 말해요","Let's grab lunch sometime.","Sounds good! Text me.","I'll grab it for you.","Lunch is at noon.","No, I eat lunch.","좋아! 문자 줘.","grab lunch = 가볍게 점심 먹다. Sounds good!은 제안에 대한 만능 대답."],
+["상대가 내 이름을 놓쳤대요","Sorry, I didn't catch your name.","It's Daniel. Dan is fine.","You can catch it next time.","Don't worry, I'm not a ball.","My name is fine.","대니얼이에요. 댄이라고 불러도 돼요.","didn't catch = 못 알아들었다. 이름을 다시 알려주면 돼요."],
+["금요일에 동료가 물어요","What are you up to this weekend?","Nothing much, just relaxing at home.","I'm up on the second floor.","I'm up to ten.","It's Saturday and Sunday.","별거 없어, 그냥 집에서 쉬려고.","be up to = ~할 계획이다/~하는 중이다."],
+["친구가 위로를 건네요","I'm so sorry about your dog.","Thanks. It's been a tough week.","No problem!","You're welcome.","Don't be sorry, it's not your fault.","고마워. 힘든 한 주였어.","위로의 I'm sorry는 사과가 아니라 '유감이야'. Thanks로 받으면 돼요. 마지막 보기는 사과를 받는 말이에요."],
+["옆자리 사람이 부탁해요","Could you keep it down a little?","Oh, sorry! I didn't realize I was being loud.","Sure, I'll put it down.","Okay, I'll keep it.","I'm down.","아, 죄송해요! 시끄러운 줄 몰랐어요.","keep it down = 조용히 좀 해 주세요."],
+["밥 먹고 계산할 때","Do you want to split the bill?","Sure, let's go half and half.","I'll split the paper.","The bill is broken.","No, I want one bill.","그래, 반반 하자.","split the bill = 나눠 내다. go Dutch도 같은 뜻이에요."],
+["오랜만에 만난 친구","Long time no see!","I know! It's been ages. How have you been?","Yes, I can't see well.","Short time see!","See you long time.","그러게! 엄청 오랜만이다. 어떻게 지냈어?","It's been ages = 진짜 오랜만. How have you been?이 짝꿍 표현이에요."],
+["친구 집에서 간식을 내놓으며","Help yourself to some snacks.","Thanks, don't mind if I do!","I can't help myself.","Please help me.","I'm full of snacks.","고마워, 그럼 사양 않고!","help yourself = 마음껏 드세요. Don't mind if I do = 그럼 사양 않을게요."],
+["동료가 회의 시간을 바꾸재요","I'm running late. Can we push the meeting back?","No problem. How about 3:30?","Sure, I'll push it hard.","Run faster then.","The meeting is in the back.","괜찮아요. 3시 반 어때요?","push back = 일정을 뒤로 미루다. 앞당기는 건 move up."],
+["사무실에서 옆 사람이 물어요","Is it okay if I open the window?","Of course, go ahead.","Yes, it's a window.","It's an open window.","Okay, if you are.","그럼요, 여세요.","허락을 구하면 Of course / Go ahead / Sure."],
+["친구가 내 얼굴을 보고","You look tired.","Yeah, I barely slept last night.","Thanks, you too!","I look at tired.","No, I'm tired.","응, 어젯밤에 거의 못 잤어.","barely = 거의 ~ 못하다."],
+["손님이 메뉴를 추천해 달래요 (당신은 직원)","What do you recommend?","The steak is really popular here.","I recommend you.","I don't have a recommend.","Yes, it's recommended.","여기선 스테이크가 정말 인기 많아요.","추천할 땐 ~ is really popular / You can't go wrong with ~."]
+],
+u:[
+["동료가 한숨을 쉬며","I'm swamped this week.","Hang in there. Let me know if I can take anything off your plate.","Did you go swimming?","Great, so you're free then.","Swamps are dangerous.","힘내. 내가 덜어줄 일 있으면 말해.","swamped = 일에 파묻힌. take something off your plate = 일을 덜어주다."],
+["선배가 물어요","Can I pick your brain about something?","Sure, what's on your mind?","Please don't touch my head.","My brain is busy picking.","I'll pick you up later.","그럼요, 무슨 생각 하세요?","pick your brain = 네 의견/아이디어 좀 듣자."],
+["친구가 안 좋은 소식을 전해요","I hate to break it to you, but the event's been canceled.","Ugh, seriously? That's a bummer.","Don't break anything, please.","Great, see you there!","Thanks for fixing it.","으, 진짜? 아쉽다.","break it to you = (안 좋은 소식을) 전하다. bummer = 아쉬운 일."],
+["업무 미팅 끝에","Let's touch base next week.","Sounds good. I'll send you a calendar invite.","Which base should I touch?","I don't play baseball.","Let's not touch it.","좋아요. 캘린더 초대 보낼게요.","touch base = 잠깐 연락해서 상황 공유하다. 비즈니스 단골 표현이에요."],
+["발표 끝나고 동료가","You nailed that presentation!","Thanks! I was so nervous, though.","Sorry, did I hurt you?","Where's the hammer?","Yes, I'll do my nails.","고마워! 근데 진짜 떨렸어.","nail it = 완벽하게 해내다."],
+["파티 갈지 고민하는 친구","I'm on the fence about going to the party.","Come on, it'll be fun! You can always leave early.","Be careful, don't fall.","Who built the fence?","Why are you sitting outside?","에이, 재밌을 거야! 언제든 일찍 나와도 되잖아.","on the fence = 결정을 못 하고 망설이는."],
+["친구가 계산대 앞에서","It's my treat today.","Are you sure? I'll get the next one, then.","What treat did you bake?","Trick or treat!","You treat me badly.","진짜? 그럼 다음엔 내가 살게.","my treat = 내가 쏠게. I'll get the next one = 다음은 내가 낼게."],
+["영화 추천을 거절하며","Horror movies aren't really my cup of tea.","Fair enough. What kind of movies do you like, then?","Do you prefer coffee?","Let me get you another cup.","Whose tea is it?","그럴 수 있지. 그럼 어떤 영화 좋아해?","not my cup of tea = 내 취향이 아니다. Fair enough = 그럴 만하네."],
+["야근 중 팀장이","Let's call it a day.","Yeah, I'm beat. Good work today.","Okay, what should we call it?","It's Monday.","But it's already night.","네, 녹초예요. 오늘 수고하셨어요.","call it a day = 오늘은 여기까지 하자. I'm beat = 완전 지쳤어."],
+["초대를 거절하는 친구","I'll have to take a rain check.","No worries. Let me know when you're free.","Let me check the weather.","Bring an umbrella.","Your check is ready.","괜찮아. 시간 될 때 알려줘.","take a rain check = 이번엔 못 가지만 다음에 꼭."],
+["실수해서 자책하는 나에게 친구가","Don't beat yourself up about it.","Thanks. I just feel like I let everyone down.","I never hit myself.","Okay, I'll beat you instead.","I'm up already.","고마워. 그냥 다들 실망시킨 것 같아서.","beat yourself up = 자책하다. let ~ down = 실망시키다."],
+["힘든 동료가 부탁해요","Can you cut me some slack? I've had a rough week.","Fair enough. Take your time.","Sure, how much should I cut?","Slack is a messaging app.","Your week was smooth?","그래, 이해해. 천천히 해.","cut someone some slack = 좀 봐주다, 너그럽게 대하다."],
+["동료가 실수를 인정해요","My bad, that one's on me.","Hey, it happens. Let's just fix it.","What's on you? A bug?","Take it off, then.","Yes, it looks good on you.","에이, 그럴 수 있지. 고치면 돼.","that's on me = 내 탓이야. It happens = 그런 일도 있지."],
+["여행 이야기를 하던 친구","Long story short, I missed the flight.","Oh no! So what did you end up doing?","Was the flight short?","Great, have a nice flight!","I miss you too.","헐! 그래서 결국 어떻게 했어?","long story short = 요약하자면. end up ~ing = 결국 ~하게 되다."],
+["퇴근 후 동료가","Are you down for karaoke tonight?","I'm totally down! What time?","I'm not depressed.","Down where? Downstairs?","Karaoke is up.","완전 좋지! 몇 시?","be down for ~ = ~할 의향 있어? 여기서 down은 우울하다가 아니에요."],
+["친구가 조심스럽게","I've been meaning to ask you something.","Sure, go ahead. What is it?","What does it mean?","Ask me the meaning next time.","I don't mean it.","그래, 말해 봐. 뭔데?","have been meaning to ~ = 진작부터 ~하려고 했다."],
+["해외 친구가 메시지로","Hit me up when you're in town.","Will do! I'll be there in May.","Why would I hit you?","I'm not a fighter.","Up in the town?","그럴게! 5월에 갈 거야.","hit me up = 연락해. Will do = 그렇게 할게."],
+["오후 3시, 동료가 기지개를 켜며","I could really use a coffee.","Same here. Want to grab one?","Sure, use my cup.","Coffee is for drinking.","You can't use a coffee.","나도. 하나 사러 갈래?","could use ~ = ~가 있으면 좋겠다, ~가 필요하다."]
+]};
+const LV={b:"초급",i:"중급",u:"중상급",m:"섞어서"};
+const N=8;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const AV='<svg viewBox="0 0 24 24" width="22" height="22" fill="#2b2300" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let level=store.get("eq-level","i"),auto=store.get("eq-auto",true),slow=store.get("eq-slow",false);
+let qs=[],idx=0,score=0,streak=0,missed=[],answered=false;
+
+// 음성
+let voice=null;
+const pickVoice=()=>{if(!("speechSynthesis" in window))return;const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Google|Samantha|Aria|Jenny|Natural/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null};
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}else{$("#foot").textContent="이 브라우저는 음성 읽기를 지원하지 않아요. 크롬이나 사파리에서 열면 들을 수 있어요."}
+const speak=t=>{if(!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";if(voice)u.voice=voice;u.rate=slow?.72:.95;speechSynthesis.speak(u)}catch(e){}};
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function start(){
+  const pool=level==="m"?[...DATA.b,...DATA.i,...DATA.u]:DATA[level];
+  qs=shuffle(pool).slice(0,N).map(r=>({sit:r[0],p:r[1],ans:r[2],ko:r[6],tip:r[7],opts:shuffle([{t:r[2],ok:true},{t:r[3]},{t:r[4]},{t:r[5]}])}));
+  idx=0;score=0;streak=0;missed=[];show();
+}
+
+function show(){
+  answered=false;const q=qs[idx];
+  $("#stage").innerHTML=`
+  <div class="bar"><div class="track"><i style="width:${idx/N*100}%"></i></div><span class="num">${idx+1} / ${N}</span><span class="num">맞힘 ${score}${streak>1?` · ${streak}연속`:""}</span></div>
+  <span class="sit">${esc(q.sit)}</span>
+  <div class="them"><div class="av">${AV}</div><div class="bub en"><span>${esc(q.p)}</span><button class="say" data-s="p" aria-label="상대 말 듣기">${ICON}</button></div></div>
+  <p class="ask">내 대답은?</p>
+  <div class="opts">${q.opts.map((o,i)=>`<div class="opt" id="o${i}"><button class="pick en" data-i="${i}"><span class="k">${i+1}</span>${esc(o.t)}</button><button class="say" data-s="${i}" aria-label="${i+1}번 듣기">${ICON}</button></div>`).join("")}</div>
+  <div id="fb"></div>
+  <p class="keys">키보드: 1–4 선택 · 스페이스 다시 듣기 · 엔터 다음</p>`;
+  if(auto)speak(q.p);
+}
+
+function choose(i){
+  if(answered)return;answered=true;const q=qs[idx],o=q.opts[i];
+  q.opts.forEach((x,j)=>{const el=$("#o"+j);el.querySelector(".pick").disabled=true;el.classList.add(x.ok?"ok":j===i?"no":"dim")});
+  if(o.ok){score++;streak++}else{streak=0;missed.push(q)}
+  const praise=["정답!","좋아요!","완벽해요!","바로 그거예요!"][Math.floor(Math.random()*4)];
+  $("#fb").innerHTML=`<div class="fb ${o.ok?"good":"bad"}"><h3>${o.ok?praise:"아쉬워요, 정답은 초록색이에요"}</h3><p class="ko">${esc(q.ans)} — ${esc(q.ko)}</p><p class="tip">${esc(q.tip)}</p></div><button class="next" id="next">${idx+1<N?"다음 문제":"결과 보기"}</button>`;
+  $(".bar i").style.width=((idx+1)/N*100)+"%";
+  speak(q.ans);
+  $("#next").focus({preventScroll:true});
+}
+
+function next(){if(!answered)return;idx++;idx<N?show():end()}
+
+function end(){
+  try{speechSynthesis.cancel()}catch(e){}
+  const bk="eq-best-"+level,best=Math.max(store.get(bk,0),score);store.set(bk,best);
+  const msg=score===N?"만점! 원어민 바이브":score>=6?"대화가 술술 되겠는데요":score>=4?"감 잡았어요, 한 판 더?":"오늘은 몸풀기, 다시 가 봐요";
+  $("#stage").innerHTML=`<div class="end">
+    <p class="big">${score} / ${N}</p><p class="msg">${msg}</p><p class="best">${LV[level]} 최고 기록 ${best} / ${N}</p>
+    <div class="row"><button class="next" id="again">한 판 더</button>${level!=="m"?`<button class="next alt" id="mix">섞어서 하기</button>`:""}</div>
+    ${missed.length?`<div class="rev"><h4>틀린 문장 다시 듣기</h4>${missed.map((q,k)=>`<div class="ri"><div><div class="q en">${esc(q.p)}</div><div class="a en">${esc(q.ans)}</div><div class="t">${esc(q.ko)}</div></div><button class="say" data-r="${k}" aria-label="정답 듣기">${ICON}</button></div>`).join("")}</div>`:""}
+  </div>`;
+  qs.missed=missed;
+}
+
+function setLevel(l){level=l;store.set("eq-level",l);document.querySelectorAll("#lv button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l));start()}
+
+$("#lv").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setLevel(b.dataset.l)});
+$("#tAuto").addEventListener("click",e=>{auto=!auto;store.set("eq-auto",auto);e.currentTarget.setAttribute("aria-pressed",auto)});
+$("#tSlow").addEventListener("click",e=>{slow=!slow;store.set("eq-slow",slow);e.currentTarget.setAttribute("aria-pressed",slow)});
+$("#stage").addEventListener("click",e=>{
+  const s=e.target.closest(".say");
+  if(s){if(s.dataset.r!=null){const q=missed[+s.dataset.r];speak(q.p+" ... "+q.ans)}else{const q=qs[idx];speak(s.dataset.s==="p"?q.p:q.opts[+s.dataset.s].t)}return}
+  const p=e.target.closest(".pick");if(p){choose(+p.dataset.i);return}
+  if(e.target.closest("#next")){next();return}
+  if(e.target.closest("#again")){start();return}
+  if(e.target.closest("#mix")){setLevel("m")}
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("input,textarea"))return;
+  if(!qs.length||idx>=N)return;
+  if(/^[1-4]$/.test(e.key)&&!answered){choose(+e.key-1)}
+  else if(e.key===" "&&!e.target.closest("button")){e.preventDefault();speak(qs[idx].p)}
+  else if(e.key==="Enter"&&answered&&!e.target.closest("button")){next()}
+});
+
+$("#tAuto").setAttribute("aria-pressed",auto);$("#tSlow").setAttribute("aria-pressed",slow);
+document.querySelectorAll("#lv button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===level));
+start();
+}
+</script>
+</body>
+</html>
